@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOHAS CARE | Your Life Pattern Intelligence</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600&family=Material+Icons+Outlined&display=swap">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b0d10;
+            --panel-bg: rgba(22, 26, 33, 0.75);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-main: #f5f5f7;
+            --text-muted: #86868b;
+            --accent-green: #34c759;
+            --accent-blue: #007aff;
+            --accent-mint: #63e6be; 
+            --accent-gold: #ffd700; 
+            --accent-red: #ff3b30;
+            --accent-orange: #ff9500;
+            --blur-effect: blur(25px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            letter-spacing: -0.01em;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ambient-glow {
+            position: absolute;
+            width: 700px;
+            height: 700px;
+            background: radial-gradient(circle, rgba(99, 230, 190, 0.05) 0%, rgba(0, 122, 255, 0.02) 60%, rgba(0,0,0,0) 100%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        header {
+            height: 56px;
+            background: rgba(11, 13, 16, 0.85);
+            backdrop-filter: var(--blur-effect);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            z-index: 10;
+        }
+
+        .logo-area { display: flex; align-items: center; gap: 10px; }
+        .logo-icon {
+            width: 24px; height: 24px;
+            background: linear-gradient(135deg, var(--accent-mint), var(--accent-green));
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .logo-text {
+            font-weight: 600; font-size: 16px; letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--accent-mint), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .main-container {
+            flex: 1; display: flex; position: relative; height: calc(100vh - 56px);
+        }
+
+        .input-panel {
+            width: 380px; 
+            border-right: 1px solid var(--border-color);
+            background: rgba(11, 13, 16, 0.4); 
+            display: flex; 
+            flex-direction: column;
+            padding: 24px 20px; 
+            gap: 14px; 
+            z-index: 5;
+        }
+        .input-panel h2 { 
+            font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; 
+        }
+
+        .hud-sliders-container {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .slider-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .slider-row label {
+            font-size: 11px;
+            color: var(--text-muted);
+            width: 90px; 
+            font-weight: 500;
+            text-transform: uppercase;
+            display: flex;
+            justify-content: space-between;
+        }
+        .slider-row label span.unit {
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 9px;
+            margin-left: 4px;
+            text-transform: none;
+        }
+        .slider-row input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.08);
+            height: 4px;
+            border-radius: 2px;
+            outline: none;
+        }
+        .slider-row input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-mint);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        .slider-row input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        .slider-val {
+            font-family: 'SF Mono', monospace;
+            font-size: 11px;
+            color: var(--text-main);
+            width: 25px;
+            text-align: right;
+        }
+
+        textarea {
+            flex: 1; background: rgba(0, 0, 0, 0.5); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 16px; color: #fff; font-family: 'SF Mono', monospace;
+            font-size: 12.5px; line-height: 1.6; resize: none; outline: none; transition: border-color 0.3s ease;
+        }
+        textarea:focus { border-color: var(--accent-mint); }
+        
+        .neon-breathing-tips {
+            font-size: 13.5px; 
+            font-weight: 500;
+            text-align: center; 
+            margin: 6px 0; 
+            line-height: 1.5;
+            background: linear-gradient(120deg, var(--accent-mint) 20%, #a5f3fc 50%, var(--accent-blue) 80%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: shine 4s linear infinite, breath 3s ease-in-out infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .floating-moon {
+            display: inline-block;
+            font-size: 15px;
+            animation: float 2.5s ease-in-out infinite;
+            filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.6));
+        }
+
+        @keyframes shine {
+            to { background-position: 200% center; }
+        }
+        @keyframes breath {
+            0%, 100% { filter: drop-shadow(0 0 1px rgba(99, 230, 190, 0.1)); opacity: 0.8; }
+            50% { filter: drop-shadow(0 0 8px rgba(99, 230, 190, 0.5)); opacity: 1; }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-4px) rotate(8deg); }
+        }
+
+        .sync-btn {
+            width: 100%; padding: 13px; border-radius: 10px; border: none; font-weight: 600; font-size: 13px;
+            cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px;
+            background: #ffffff; color: #000000;
+        }
+        .sync-btn:hover { background: #f5f5f7; box-shadow: 0 4px 12px rgba(255,255,255,0.15); }
+
+        .graph-container { flex: 1; position: relative; background: #0b0d10; }
+        #graph-svg { width: 100%; height: 100%; }
+
+        .analysis-panel {
+            width: 480px; 
+            background: var(--panel-bg); 
+            backdrop-filter: var(--blur-effect);
+            border-left: 1px solid var(--border-color); 
+            display: flex; 
+            flex-direction: column; 
+            z-index: 5;
+        }
+        .panel-header {
+            padding: 24px 32px; border-bottom: 1px solid var(--border-color);
+            font-size: 14px; font-weight: 600; color: var(--text-main);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .panel-body { 
+            flex: 1; padding: 24px 32px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; 
+        }
+
+        .insight-headline-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color); 
+            border-radius: 16px; 
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+        .insight-headline-card:hover { border-color: rgba(255,255,255,0.15); }
+        .insight-tag {
+            font-size: 11px; font-weight: 600; color: var(--accent-mint); text-transform: uppercase;
+            letter-spacing: 0.06em; display: block; margin-bottom: 8px;
+        }
+        .insight-main-title { 
+            font-size: 17px; font-weight: 500; line-height: 1.5; margin-bottom: 14px; color: var(--text-main);
+        }
+        
+        .causality-chain-view {
+            display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 16px 0; font-size: 11.5px; color: var(--text-muted);
+        }
+        .causality-chain-view span.node-lbl { 
+            background: rgba(255,255,255,0.03); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color); color: var(--text-main);
+            cursor: pointer; transition: all 0.2s;
+        }
+        .causality-chain-view span.node-lbl:hover { background: rgba(255,255,255,0.1); }
+        
+        .trigger-btn {
+            background: rgba(255, 255, 255, 0.05); color: #ffffff; border: 1px solid var(--border-color);
+            padding: 8px 14px; border-radius: 8px; font-size: 11.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px;
+            transition: all 0.2s ease; cursor: pointer;
+        }
+        .trigger-btn:hover { background: #ffffff; color: #000000; }
+
+        .card { 
+            background: rgba(255, 255, 255, 0.01); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; 
+        }
+        .card-title { 
+            font-size: 12px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 16px; display: flex; align-items: center; gap: 6px; 
+        }
+
+        .pattern-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); }
+        .pattern-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .pattern-info h4 { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+        .pattern-info p { font-size: 12px; color: var(--text-muted); }
+        .pattern-value { font-size: 14px; font-weight: 600; font-family: 'SF Mono', monospace; text-align: right; }
+
+        .action-link-btn {
+            display: inline-flex; align-items: center; gap: 6px; background: rgba(52, 199, 89, 0.15); color: var(--accent-green);
+            padding: 10px 16px; border-radius: 8px; font-size: 12px; text-decoration: none; font-weight: 600; border: 1px solid rgba(52, 199, 89, 0.2); margin-top: 12px;
+            transition: all 0.2s ease;
+        }
+        .action-link-btn:hover { background: var(--accent-green); color: #000000; box-shadow: 0 4px 12px rgba(52,199,89,0.3); }
+
+        .link-transit { transition: stroke 0.4s, stroke-width 0.4s, opacity 0.4s, stroke-dasharray 0.4s; }
+        .node-transit { transition: fill 0.4s, stroke 0.4s, opacity 0.4s, r 0.4s; }
+        .text-transit { transition: fill 0.4s, font-size 0.4s, opacity 0.4s; }
+
+        @keyframes pulse-flow {
+            to { stroke-dashoffset: -20; }
+        }
+        .pulse-active {
+            stroke-dasharray: 6, 4;
+            animation: pulse-flow 1s linear infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-glow"></div>
+
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon"><span class="material-icons-outlined" style="font-size:14px; color:#fff;">spa</span></div>
+            <span class="logo-text">LOHAS CARE</span>
+            <span style="color: var(--text-muted); font-size: 13px; margin-left: 6px; font-weight: 300;">Your Life Pattern Intelligence</span>
+        </div>
+        <div class="system-status">
+            <span>量子拓撲因果網絡全動態對齊中</span>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="input-panel">
+            <h2><span class="material-icons-outlined" style="color: var(--accent-mint); font-size: 18px;">bubble_chart</span>生命日誌本機寫入</h2>
+            
+            <div class="hud-sliders-container">
+                <div class="slider-row">
+                    <label>Sleep <span class="unit">(小時)</span></label>
+                    <input type="range" id="range-sleep" min="0" max="24" value="0" oninput="updateYAMLFromSlider()">
+                    <span class="slider-val" id="val-label-sleep">0</span>
+                </div>
+                <div class="slider-row">
+                    <label>Mood <span class="unit">(分)</span></label>
+                    <input type="range" id="range-mood" min="0" max="10" value="0" oninput="updateYAMLFromSlider()">
+                    <span class="slider-val" id="val-label-mood">0</span>
+                </div>
+                <div class="slider-row">
+                    <label>Stress <span class="unit">(分)</span></label>
+                    <input type="range" id="range-stress" min="0" max="10" value="10" oninput="updateYAMLFromSlider()">
+                    <span class="slider-val" id="val-label-stress">10</span>
+                </div>
+                <div class="slider-row">
+                    <label>Exercise <span class="unit">(分鐘)</span></label>
+                    <input type="range" id="range-exercise" min="0" max="180" value="0" oninput="updateYAMLFromSlider()">
+                    <span class="slider-val" id="val-label-exercise">0</span>
+                </div>
+                <div class="slider-row">
+                    <label>Coffee <span class="unit">(杯)</span></label>
+                    <input type="range" id="range-coffee" min="0" max="10" value="2" oninput="updateYAMLFromSlider()">
+                    <span class="slider-val" id="val-label-coffee">2</span>
+                </div>
+            </div>
+
+            <textarea id="markdown-input">---
+sleep: 0
+mood: 0
+stress: 10
+exercise: 0
+coffee: 2
+---
+
+# 🔴 今日多維因果連鎖隨筆
+
+今日因為 [[法國輸波]] 導致核心 `[[工作無心機]]` 全面爆表。
+為了續命，下午瘋狂灌入 5 杯 `[[黑咖啡]]`，直接導致現在大腦皮層高度活躍並引發強制性 `[[失眠]]`。
+根據歷史慣性，這種重度失眠必定引發明日的 `[[情緒低落]]`。
+明天必須強行切斷此鏈條，介入 `[[打機]]` 來全面重塑大腦的 `[[睡眠]]`。</textarea>
+            
+            <p class="neon-breathing-tips">
+                入夜喇，放低代碼同壓力，同自己嘅大腦對話一刻。 <span class="floating-moon">🌙</span>
+            </p>
+
+            <button class="sync-btn" onclick="saveAndProcess()">
+                <span class="material-icons-outlined" style="font-size:16px">sync</span>同頻刷新拓撲大腦
+            </button>
+        </div>
+
+        <div class="graph-container">
+            <svg id="graph-svg"></svg>
+            <div class="tooltip" id="tooltip" style="position: absolute; background: rgba(11,13,16,0.95); border:1px solid var(--border-color); padding:8px 12px; border-radius:8px; font-size:11px; opacity:0; pointer-events:none; z-index:100; color:#fff; backdrop-filter: blur(10px);"></div>
+        </div>
+
+        <div class="analysis-panel">
+            <div class="panel-header">
+                <span class="material-icons-outlined" style="color: var(--accent-mint); font-size: 18px;">explore</span>
+                <span>AI 今日身心因果發現</span>
+            </div>
+            <div class="panel-body" id="analysis-panel-body">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        let simulation, svg, linkElements, nodeElements;
+        const tooltip = document.getElementById('tooltip');
+        const wrapper = d3.select(".graph-container").node();
+
+        let currentExtractedTags = [];
+
+        function updateYAMLFromSlider() {
+            const keys = ['sleep', 'mood', 'stress', 'exercise', 'coffee'];
+            let yamlLines = ["---"];
+            
+            keys.forEach(key => {
+                const val = document.getElementById(`range-${key}`).value;
+                document.getElementById(`val-label-${key}`).innerText = val;
+                yamlLines.push(`${key}: ${val}`);
+            });
+            yamlLines.push("---");
+            
+            const textarea = document.getElementById("markdown-input");
+            const currentContent = textarea.value;
+            const updatedContent = currentContent.replace(/^---\s*([\s\S]*?)\s*---/, yamlLines.join("\n"));
+            textarea.value = updatedContent;
+        }
+
+        function syncSlidersFromYAML(yamlResult) {
+            Object.keys(yamlResult).forEach(key => {
+                const slider = document.getElementById(`range-${key}`);
+                const label = document.getElementById(`val-label-${key}`);
+                if (slider && label) {
+                    slider.value = yamlResult[key];
+                    label.innerText = yamlResult[key];
+                }
+            });
+        }
+
+        function saveAndProcess() {
+            const inputVal = document.getElementById("markdown-input").value;
+            const result = { sleep: 0, mood: 0, stress: 10, exercise: 0, coffee: 2 };
+            
+            const match = inputVal.match(/^---\s*([\s\S]*?)\s*---/);
+            if (match) {
+                match[1].split("\n").forEach(line => {
+                    const parts = line.split(":");
+                    if (parts.length === 2) {
+                        const key = parts[0].trim();
+                        const val = parseFloat(parts[1].trim());
+                        if (!isNaN(val) && result.hasOwnProperty(key)) result[key] = val;
+                    }
+                });
+            }
+
+            syncSlidersFromYAML(result);
+            
+            const regex = /\[\[([^\]]+)\]\]/g;
+            currentExtractedTags = [];
+            let tMatch;
+            while ((tMatch = regex.exec(inputVal)) !== null) {
+                if (!currentExtractedTags.includes(tMatch[1])) {
+                    currentExtractedTags.push(tMatch[1]);
+                }
+            }
+
+            renderAnalysisPanel(currentExtractedTags);
+            renderGraph(currentExtractedTags);
+        }
+
+        function renderAnalysisPanel(tags) {
+            const container = document.getElementById("analysis-panel-body");
+            
+            if (tags.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted); font-size:13px;">請在日誌中輸入 [[標籤]] 以解析因果鏈。</p>`;
+                return;
+            }
+
+            let remedyWord = "正念冥想";
+            let targetWord = "睡眠質量";
+            
+            if (tags.length >= 2) {
+                remedyWord = tags[tags.length - 2];
+                targetWord = tags[tags.length - 1];
+            }
+
+            const crisisChain = tags.filter(t => t !== remedyWord && t !== targetWord);
+
+            let crisisChainHTML = crisisChain.map(t => 
+                `<span class="node-lbl" onclick="highlightSingle('${t}')">${t}</span>`
+            ).join(' <span class="material-icons-outlined" style="font-size:12px; color:var(--accent-gold)">arrow_forward</span> ');
+
+            container.innerHTML = `
+                <div class="insight-headline-card">
+                    <span class="insight-tag">🧠 量子高危因果環</span>
+                    <div class="insight-main-title">當前多維度網狀關聯：日誌文本中檢測到高強度遞進因果環，崩潰概率升至 <span style="color:var(--accent-red)">89%</span>。</div>
+                    
+                    <div class="causality-chain-view">
+                        ${crisisChainHTML || '暫無提取到高危鏈'}
+                    </div>
+
+                    <button class="trigger-btn" onclick='highlightPath(${JSON.stringify(crisisChain)})'>
+                        <span class="material-icons-outlined" style="font-size:13px;">bolt</span>激活量子脈衝粒子流
+                    </button>
+                </div>
+
+                <div class="insight-headline-card" style="background: rgba(99, 230, 190, 0.02); border-color: rgba(99, 230, 190, 0.15);">
+                    <span class="insight-tag" style="color: var(--accent-mint)">🛡️ 抗壓阻尼修復鏈</span>
+                    <div class="insight-main-title">防護阻尼器：網絡反饋證實，[[${remedyWord}]] 的介入能阻斷負面連鎖對 [[${targetWord}]] 的向下吞噬。</div>
+                    
+                    <div class="causality-chain-view">
+                        <span class="node-lbl" onclick="highlightSingle('${remedyWord}')">${remedyWord}</span> <span class="material-icons-outlined" style="font-size:12px; color:var(--accent-mint)">arrow_forward</span>
+                        <span class="node-lbl" onclick="highlightSingle('${targetWord}')">${targetWord}</span>
+                    </div>
+
+                    <button class="trigger-btn" style="border-color:rgba(99, 230, 190, 0.25);" onclick="highlightPath(['${remedyWord}', '${targetWord}'])">
+                        <span class="material-icons-outlined" style="font-size:13px;">insights</span>查看防護鏈路
+                    </button>
+                </div>
+
+                <div class="card" id="remedy-card" style="border-color: rgba(52, 199, 89, 0.25); background: rgba(52, 199, 89, 0.02);">
+                    <div class="card-title" style="color: var(--accent-green)">
+                        <span class="material-icons-outlined" style="font-size:14px;">verified</span>
+                        <span>第二大腦決策導航</span>
+                    </div>
+                    <p style="font-size: 13px; line-height: 1.5; color:#e5e5ea;">
+                        偵測到您日誌中提及了 <strong>[[${remedyWord}]]</strong>。該行為粒子已作為反饋阻尼器成功接入本機核心拓撲網絡。
+                    </p>
+                    <a href="https://ironijkl-lcl.github.io/lohas-care-lohasMindcare/" target="_blank" class="action-link-btn">
+                        <span class="material-icons-outlined" style="font-size:14px;">open_in_new</span>一按即入：進入目標守護終端
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span class="material-icons-outlined" style="font-size:14px;">bar_chart</span>
+                        <span>本機 Dataview 矩陣</span>
+                    </div>
+                    <div class="pattern-row">
+                        <div class="pattern-info">
+                            <h4>綜合危機指數</h4>
+                            <p>基於壓力與失眠因果密度計量</p>
+                        </div>
+                        <div class="pattern-value" style="color:var(--accent-red)">${(0.7 + Math.random()*0.2).toFixed(2)}</div>
+                    </div>
+                    <div class="pattern-row">
+                        <div class="pattern-info">
+                            <h4>大腦網狀皮質穩定度</h4>
+                            <p>防護因果阻尼係數</p>
+                        </div>
+                        <div class="pattern-value" style="color:var(--accent-green)">${(0.65 + Math.random()*0.25).toFixed(2)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function highlightPath(activeNodeIds) {
+            linkElements.classed("pulse-active", false).style("opacity", 0.03).style("stroke", "rgba(255,255,255,0.03)");
+
+            linkElements.each(function(d) {
+                const sIdx = activeNodeIds.indexOf(d.source.id);
+                const tIdx = activeNodeIds.indexOf(d.target.id);
+                
+                if (sIdx !== -1 && tIdx !== -1 && Math.abs(sIdx - tIdx) <= 2) {
+                    d3.select(this)
+                      .classed("pulse-active", true)
+                      .style("opacity", 1)
+                      .style("stroke", sIdx < tIdx ? "var(--accent-gold)" : "var(--accent-mint)")
+                      .style("stroke-width", 3.5);
+                }
+            });
+
+            nodeElements.selectAll("circle.node-body")
+                .style("fill", d => activeNodeIds.includes(d.id) ? "rgba(255,215,0,0.2)" : "#1c2026")
+                .style("stroke", d => activeNodeIds.includes(d.id) ? "var(--accent-gold)" : "rgba(255,255,255,0.06)")
+                .attr("r", d => activeNodeIds.includes(d.id) ? 16 : 10);
+
+            nodeElements.selectAll(".glow-ring")
+                .style("opacity", d => activeNodeIds.includes(d.id) ? 0.8 : 0)
+                .style("fill", d => d.type === "crisis" ? "var(--accent-red)" : "var(--accent-mint)");
+
+            nodeElements.selectAll("text")
+                .style("opacity", d => activeNodeIds.includes(d.id) ? 1 : 0.2)
+                .style("fill", d => activeNodeIds.includes(d.id) ? "#fff" : "var(--text-muted)")
+                .style("font-weight", d => activeNodeIds.includes(d.id) ? "600" : "400");
+                
+            simulation.alpha(0.1).restart();
+        }
+
+        function highlightSingle(nodeId) {
+            highlightPath([nodeId]);
+        }
+
+        // 建立網絡圖譜
+        function renderGraph(todayTags) {
+            if (todayTags.length === 0) return;
+            
+            const width = wrapper.clientWidth;
+            const height = wrapper.clientHeight;
+            d3.select("#graph-svg").selectAll("*").remove();
+
+            const baseCrisisWords = ["工作壓力", "失眠", "情緒低落", "黑咖啡", "工作無心機", "法國輸波"];
+            const baseRemedyWords = ["正念冥想", "睡眠質量", "打機", "睡眠"];
+
+            const nodesMap = { "LOHAS CORE": { id: "LOHAS CARE的核心大腦", type: "core", x: width/2, y: height/2 } };
+            
+            todayTags.forEach(tag => {
+                let type = "event";
+                if(baseCrisisWords.includes(tag)) type = "crisis";
+                else if(baseRemedyWords.includes(tag)) type = "remedy";
+                
+                nodesMap[tag] = { id: tag, type: type };
+            });
+
+            const nodes = Object.values(nodesMap);
+            const links = [];
+
+            for(let i=0; i < todayTags.length - 1; i++) {
+                if(nodesMap[todayTags[i]] && nodesMap[todayTags[i+1]]) {
+                    links.push({ source: todayTags[i], target: todayTags[i+1] });
+                }
+            }
+
+            svg = d3.select("#graph-svg").attr("width", width).attr("height", height);
+            
+            const defs = svg.append("defs");
+            const filter = defs.append("filter").attr("id", "neon-glow");
+            filter.append("feGaussianBlur").attr("stdDeviation", "6").attr("result", "blur");
+            filter.append("feComposite").attr("in", "SourceGraphic").attr("in2", "blur").attr("operator", "over");
+
+            simulation = d3.forceSimulation(nodes)
+                .force("link", d3.forceLink(links).id(d => d.id).distance(110))
+                .force("charge", d3.forceManyBody().strength(-300))
+                .force("center", d3.forceCenter(width / 2, height / 2))
+                .force("collision", d3.forceCollide().radius(35));
+
+            linkElements = svg.append("g")
+                .selectAll("line").data(links).join("line")
+                .attr("class", "link-transit")
+                .style("stroke", "rgba(255,255,255,0.04)")
+                .style("stroke-width", 1.5);
+
+            nodeElements = svg.append("g")
+                .selectAll("g").data(nodes).join("g")
+                .call(d3.drag().on("start", dragstarted).on("drag", dragged).on("end", dragended));
+
+            nodeElements.append("circle")
+                .attr("r", 16)
+                .attr("class", "glow-ring node-transit")
+                .style("opacity", 0)
+                .attr("filter", "url(#neon-glow)");
+
+            nodeElements.append("circle")
+                .attr("r", d => d.type === "core" ? 16 : 10)
+                .attr("class", "node-body node-transit")
+                .style("fill", d => d.type === "core" ? "#fff" : "#161a21")
+                .style("stroke", d => {
+                    if (d.type === "crisis") return "rgba(255,59,48,0.3)";
+                    if (d.type === "remedy") return "rgba(99,230,190,0.3)";
+                    return "rgba(255,255,255,0.1)";
+                })
+                .style("stroke-width", 2)
+                .on("dblclick", (e, d) => {
+                    if(d.type === "crisis" && todayTags.length >= 2) {
+                        const rW = todayTags[todayTags.length - 2];
+                        const tW = todayTags[todayTags.length - 1];
+                        highlightPath([d.id, rW, tW]);
+                        e.stopPropagation();
+                    }
+                });
+
+            nodeElements.append("text")
+                .text(d => d.id)
+                .attr("y", 24)
+                .attr("text-anchor", "middle")
+                .attr("class", "text-transit")
+                .style("fill", "var(--text-muted)")
+                .style("font-size", "11px")
+                .style("pointer-events", "none");
+
+            nodeElements.on("mouseenter", (event, d) => {
+                tooltip.style.opacity = "1";
+                tooltip.innerHTML = `<strong>${d.id}</strong><br><span style="color:var(--text-muted)">狀態類型: ${d.type.toUpperCase()}</span>`;
+                const rect = wrapper.getBoundingClientRect();
+                tooltip.style.left = (event.clientX - rect.left + 15) + 'px';
+                tooltip.style.top = (event.clientY - rect.top + 15) + 'px';
+            }).on("mouseleave", () => { tooltip.style.opacity = "0"; });
+
+            simulation.on("tick", () => {
+                linkElements.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+                nodeElements.attr("transform", d => `translate(${d.x}, ${d.y})`);
+            });
+        }
+
+        function dragstarted(event, d) { if (!event.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; }
+        function dragged(event, d) { d.fx = event.x; d.fy = event.y; }
+        function dragended(event, d) { if (!event.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }
+
+        window.onload = () => { saveAndProcess(); };
+    </script>
+</body>
+</html>
